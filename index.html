@@ -1,293 +1,192 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<title>CME Single Stock Futures — 글로벌 트레이딩 대시보드</title>
-<style>
-  :root{
-    --bg:#0E1519;
-    --panel:#151E24;
-    --panel-2:#1B262D;
-    --line:#28353C;
-    --ink:#ECEFEF;
-    --sub:#8FA0A8;
-    --teal:#2AA7A0;
-    --red:#E14A4A;
-    --amber:#E0A93E;
-    --mono: 'DejaVu Sans Mono','Liberation Mono',monospace;
-    --kr: 'Noto Sans CJK KR','Noto Sans KR',sans-serif;
-  }
-  *{box-sizing:border-box; margin:0; padding:0;}
-  html,body{background:var(--bg); color:var(--ink); font-family:var(--kr);}
-  body{max-width:1280px; margin:0 auto; padding:0 0 60px 0;}
-  a{color:inherit;}
-  code,.mono{font-family:var(--mono);}
-
-  /* header */
-  .topbar{
-    display:flex; justify-content:space-between; align-items:flex-start;
-    padding:36px 40px 28px 40px; border-bottom:1px solid var(--line);
-  }
-  .eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:0.1em; color:var(--teal); font-weight:700;}
-  h1{font-size:34px; font-weight:900; margin-top:8px; letter-spacing:-0.01em;}
-  .sub{font-size:13.5px; color:var(--sub); margin-top:8px; max-width:520px; line-height:1.6;}
-  .status-block{text-align:right;}
-  .status-pill{
-    display:inline-flex; align-items:center; gap:8px;
-    font-family:var(--mono); font-size:11.5px; color:var(--amber);
-    border:1px solid rgba(224,169,62,0.4); background:rgba(224,169,62,0.08);
-    padding:6px 12px; border-radius:20px;
-  }
-  .status-pill .dot{width:7px; height:7px; border-radius:50%; background:var(--amber);}
-  .last-check{font-family:var(--mono); font-size:11px; color:var(--sub); margin-top:10px;}
-  .refresh-btn{
-    margin-top:12px; font-family:var(--mono); font-size:12px; font-weight:700;
-    background:var(--teal); color:#062522; border:none; padding:9px 16px; border-radius:3px;
-    cursor:pointer; letter-spacing:0.02em;
-  }
-  .refresh-btn:hover{background:#3ec2ba;}
-  .toast{
-    display:none; margin-top:10px; font-size:11.5px; color:var(--ink);
-    background:var(--panel-2); border:1px solid var(--line); border-left:3px solid var(--teal);
-    padding:10px 12px; border-radius:2px; max-width:280px; text-align:left; line-height:1.55;
-  }
-
-  .section{padding:36px 40px;}
-  .section-title{font-size:18px; font-weight:800; margin-bottom:4px;}
-  .section-sub{font-size:12.5px; color:var(--sub); margin-bottom:22px; line-height:1.6; max-width:760px;}
-
-  /* KPI row */
-  .kpi-row{display:grid; grid-template-columns:repeat(5,1fr); gap:14px;}
-  .kpi{
-    background:var(--panel); border:1px solid var(--line); border-radius:3px; padding:20px 18px;
-  }
-  .kpi-label{font-family:var(--mono); font-size:10.5px; color:var(--sub); letter-spacing:0.04em; margin-bottom:10px;}
-  .kpi-value{font-family:var(--mono); font-size:26px; font-weight:700; color:var(--ink);}
-  .kpi-value.teal{color:var(--teal);}
-  .kpi-value.red{color:var(--red);}
-  .kpi-sub{font-size:11px; color:var(--sub); margin-top:6px;}
-
-  /* universe */
-  .universe-wrap{display:flex; gap:24px;}
-  .universe-main{flex:1.4;}
-  .tag-cloud{display:flex; flex-wrap:wrap; gap:8px;}
-  .tag{
-    font-family:var(--mono); font-size:12px; padding:6px 12px; border-radius:3px;
-    background:var(--panel); border:1px solid var(--line); color:var(--ink);
-  }
-  .tag.hi{border-color:var(--teal); color:var(--teal);}
-  .idx-src{flex:1; display:flex; flex-direction:column; gap:10px;}
-  .idx-row{
-    display:flex; justify-content:space-between; align-items:center;
-    background:var(--panel); border:1px solid var(--line); border-radius:3px; padding:14px 16px;
-    font-size:12.5px;
-  }
-  .idx-row b{font-family:var(--mono); color:var(--teal);}
-
-  /* spec table */
-  table.spec{width:100%; border-collapse:collapse; font-size:13px;}
-  table.spec th{
-    text-align:left; font-family:var(--mono); font-size:10.5px; color:var(--sub);
-    letter-spacing:0.05em; padding:0 14px 12px 0; border-bottom:1px solid var(--line);
-  }
-  table.spec td{padding:14px 14px 14px 0; border-bottom:1px solid var(--line);}
-  table.spec td.mono{font-family:var(--mono);}
-  table.spec tr td:first-child{color:var(--sub); width:26%;}
-  .col-std{color:var(--ink); font-weight:700;}
-  .col-micro{color:var(--teal); font-weight:700;}
-
-  /* context */
-  .context-banner{
-    background:var(--panel-2); border:1px solid rgba(224,169,62,0.35); border-radius:3px;
-    padding:14px 18px; font-size:12px; color:var(--amber); margin-bottom:20px; line-height:1.6;
-  }
-  .context-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
-  .ctx-card{background:var(--panel); border:1px solid var(--line); border-radius:3px; padding:20px 18px;}
-  .ctx-val{font-family:var(--mono); font-size:24px; font-weight:700;}
-  .ctx-lbl{font-size:12px; color:var(--sub); margin-top:8px; line-height:1.5;}
-
-  /* live links */
-  .link-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px;}
-  .link-card{
-    display:flex; justify-content:space-between; align-items:center;
-    background:var(--panel); border:1px solid var(--line); border-radius:3px;
-    padding:18px 20px; text-decoration:none; transition:border-color .15s;
-  }
-  .link-card:hover{border-color:var(--teal);}
-  .link-card .l-name{font-size:13.5px; font-weight:700;}
-  .link-card .l-desc{font-size:11.5px; color:var(--sub); margin-top:4px;}
-  .link-card .l-arrow{font-family:var(--mono); color:var(--teal); font-size:16px;}
-
-  .rule{height:1px; background:var(--line);}
-
-  .footer{
-    padding:28px 40px; font-size:11px; color:var(--sub); line-height:1.8;
-  }
-  .footer b{color:var(--ink);}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CME SSF Margin & Leverage Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* 미니 차트(Sparkline) 바 애니메이션 및 스타일 */
+        .mini-bar {
+            width: 6px;
+            background-color: #3b82f6;
+            border-radius: 2px;
+            display: inline-block;
+            margin-right: 3px;
+            vertical-align: bottom;
+            transition: height 0.3s ease;
+        }
+        .mini-bar:hover { background-color: #60a5fa; }
+    </style>
 </head>
-<body>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col relative overflow-x-hidden">
 
-  <div class="topbar">
-    <div>
-      <div class="eyebrow">CME GROUP · EQUITIES</div>
-      <h1>Single Stock Futures<br>글로벌 트레이딩 대시보드</h1>
-      <div class="sub">55종 표준 + 22종 마이크로, 총 77개 개별주식 선물의 상품 구조·스펙 스냅샷입니다. 실시간 체결량은 CME 공식 리포트로 바로 연결됩니다.</div>
-    </div>
-    <div class="status-block">
-      <div class="status-pill"><span class="dot"></span>SNAPSHOT DATA</div>
-      <div class="last-check" id="lastCheck">마지막 확인 · 2026.08.04</div>
-      <button class="refresh-btn" onclick="doRefresh()">↻ 새로고침</button>
-      <div class="toast" id="toast">이 대시보드는 CME 비공개(유료) 실시간 API 없이 만들어진 스냅샷입니다. 최신 체결량·OI로 갱신하려면 대화창에서 "새로고침 해줘"라고 요청해주세요. 지금 바로 확인하려면 아래 실시간 리포트 링크를 이용하세요.</div>
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="eyebrow" style="color:var(--teal)">상품 스냅샷</div>
-    <div class="section-title">한눈에 보는 SSF 상품 구조</div>
-    <div class="section-sub">2026.06.30 발표, 2026.07.27 상장. 표준·마이크로 두 가지 사이즈로 CME Globex에서 거래됩니다.</div>
-    <div class="kpi-row">
-      <div class="kpi">
-        <div class="kpi-label">전체 종목</div>
-        <div class="kpi-value">77<span style="font-size:14px;color:var(--sub)">종</span></div>
-        <div class="kpi-sub">표준 55 + 마이크로 22</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">기초 유니버스</div>
-        <div class="kpi-value teal">50+</div>
-        <div class="kpi-sub">S&amp;P500 · 나스닥100 · 러셀1000</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">상장일</div>
-        <div class="kpi-value mono" style="font-size:20px">2026.07.27</div>
-        <div class="kpi-sub">발표 2026.06.30</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">거래 시간</div>
-        <div class="kpi-value red">23h</div>
-        <div class="kpi-sub">주 5일, CME Globex</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">정산 방식</div>
-        <div class="kpi-value" style="font-size:18px">현금 결제</div>
-        <div class="kpi-sub">분기물 2개월 연속 상장</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="rule"></div>
-
-  <div class="section">
-    <div class="eyebrow" style="color:var(--amber)">유니버스</div>
-    <div class="section-title">어떤 종목이 상장됐나</div>
-    <div class="section-sub">대형 기술주 중심으로, 최근 상장한 SpaceX까지 포함되어 있습니다. (전체 목록은 CME 상품 페이지 참조)</div>
-    <div class="universe-wrap">
-      <div class="universe-main">
-        <div class="tag-cloud">
-          <span class="tag hi">AAPL</span><span class="tag hi">NVDA</span><span class="tag hi">TSLA</span>
-          <span class="tag hi">AMZN</span><span class="tag hi">GOOGL</span><span class="tag hi">META</span>
-          <span class="tag hi">MSFT</span><span class="tag hi">SPCX</span>
-          <span class="tag">PLTR</span><span class="tag">AMD</span><span class="tag">MU</span>
-          <span class="tag">PFE</span><span class="tag">WMT</span><span class="tag">… 외 40+ 종목</span>
+    <!-- Header -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-lg">
+                    <i class="fa-solid fa-chart-line text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white">CME 개별주식선물(SSF) 통합 대시보드</h1>
+                    <p class="text-xs text-slate-400">거래량 히스토리 · 유지증거금 · 실시간 레버리지 분석</p>
+                </div>
+            </div>
         </div>
-      </div>
-      <div class="idx-src">
-        <div class="idx-row"><span>기초 지수 구성</span><b>S&amp;P 500</b></div>
-        <div class="idx-row"><span></span><b>Nasdaq-100</b></div>
-        <div class="idx-row"><span></span><b>Russell 1000</b></div>
-      </div>
-    </div>
-  </div>
+    </header>
 
-  <div class="rule"></div>
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full space-y-6">
 
-  <div class="section">
-    <div class="eyebrow" style="color:var(--teal)">스펙 비교</div>
-    <div class="section-title">표준 vs 마이크로 계약 스펙</div>
-    <table class="spec">
-      <tr><th>구분</th><th>Single Stock Futures</th><th>Micro Single Stock Futures</th></tr>
-      <tr><td>종목 수</td><td class="mono col-std">55</td><td class="mono col-micro">22</td></tr>
-      <tr><td>계약 단위</td><td class="mono col-std">주식 100주</td><td class="mono col-micro">주식 10주</td></tr>
-      <tr><td>최소 호가단위</td><td class="mono col-std">0.01p = $1.00</td><td class="mono col-micro">0.01p = $0.10</td></tr>
-      <tr><td>상장 스케줄</td><td colspan="2" class="mono">분기물(3·6·9·12월) 2개월 연속 상장</td></tr>
-      <tr><td>정산 방식</td><td colspan="2" class="mono">현금(재무적) 결제</td></tr>
-      <tr><td>거래 종료</td><td colspan="2" class="mono">계약월 3번째 금요일 16:00 ET</td></tr>
-      <tr><td>BTIC</td><td class="mono col-std">전 상장월 대상</td><td class="mono col-micro">해당 없음</td></tr>
-    </table>
-  </div>
+        <!-- Table Section -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-800">
+                <h2 class="text-lg font-bold text-white mb-1">개별주식선물 레버리지 및 거래량 상세</h2>
+                <p class="text-xs text-slate-400">레버리지 공식 = (전일정산가 × 승수) / 유지증거금</p>
+            </div>
 
-  <div class="rule"></div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-950/60 text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-800 text-xs">
+                            <th class="py-3.5 px-6">순위 / 종목명</th>
+                            <th class="py-3.5 px-4 text-center">계약 (승수)</th>
+                            <th class="py-3.5 px-4 text-right">전일 정산가</th>
+                            <th class="py-3.5 px-4 text-right">유지증거금</th>
+                            <th class="py-3.5 px-4 text-right">레버리지 비율</th>
+                            <th class="py-3.5 px-4 text-center">최근 5일 거래량 추이</th>
+                            <th class="py-3.5 px-6 text-right">금일 거래량</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTableBody" class="divide-y divide-slate-800/60 text-slate-300">
+                        <!-- JavaScript를 통해 데이터가 렌더링됩니다 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
 
-  <div class="section">
-    <div class="eyebrow" style="color:var(--amber)">시장 컨텍스트</div>
-    <div class="section-title">SSF 상장 당시 CME 주식파생 전체 지표</div>
-    <div class="context-banner">⚠ 아래 수치는 SSF 상품 자체의 거래량이 아니라, 2026.06.30 상장 발표 시점 CME의 <b>주식파생 전체</b> 지표(컨텍스트)입니다. SSF 개별 체결량은 상장 후 공식 집계가 아직 공개되지 않았으며, 최신 수치는 하단 실시간 리포트에서 직접 확인해야 합니다.</div>
-    <div class="context-grid">
-      <div class="ctx-card">
-        <div class="ctx-val">8.6M</div>
-        <div class="ctx-lbl">주식 선물+옵션 통합 ADV<br>(2026년 기록, 계약/일)</div>
-      </div>
-      <div class="ctx-card">
-        <div class="ctx-val">7.2M <span style="font-size:13px;color:var(--teal)">▲12%</span></div>
-        <div class="ctx-lbl">주식 선물 단독 ADV<br>전년 동기 대비 +12%</div>
-      </div>
-      <div class="ctx-card">
-        <div class="ctx-val">5.4M</div>
-        <div class="ctx-lbl">주식 선물 평균 미결제약정(OI)<br>역대 최고 기록</div>
-      </div>
-    </div>
-  </div>
+    </main>
 
-  <div class="rule"></div>
+    <!-- Application Script -->
+    <script>
+        // 1. Mock Data (추후 백엔드 API에서 이 형태로 받아오면 됩니다)
+        // multiplier: 마이크로는 10, 표준은 100
+        // histVol: 최근 5일간의 거래량 배열 (가장 오른쪽이 최근)
+        const cmeData = [
+            { 
+                rank: 1, 
+                name: "Standard Apple", 
+                code: "AAPL", 
+                type: "표준", 
+                multiplier: 100, 
+                settlement: 304.68, 
+                margin: 4552, 
+                histVol: [210, 250, 230, 280, 315],
+                volume: 315 
+            },
+            { 
+                rank: 2, 
+                name: "Micro Apple", 
+                code: "XAAPL", 
+                type: "마이크로", 
+                multiplier: 10, 
+                settlement: 304.68, 
+                margin: 455.2, 
+                histVol: [400, 420, 380, 410, 436],
+                volume: 436 
+            },
+            { 
+                rank: 3, 
+                name: "Micro NVIDIA", 
+                code: "XNVDA", 
+                type: "마이크로", 
+                multiplier: 10, 
+                settlement: 125.40, 
+                margin: 304, 
+                histVol: [750, 810, 850, 820, 864],
+                volume: 864 
+            },
+            { 
+                rank: 4, 
+                name: "Micro Tesla", 
+                code: "XTSL0", 
+                type: "마이크로", 
+                multiplier: 10, 
+                settlement: 215.30, 
+                margin: 375, 
+                histVol: [500, 580, 600, 590, 619],
+                volume: 619 
+            }
+        ];
 
-  <div class="section">
-    <div class="eyebrow" style="color:var(--red)">실시간 데이터</div>
-    <div class="section-title">최신 거래량·시세 바로 확인</div>
-    <div class="section-sub">아래 링크는 CME Group 공식 페이지로 연결됩니다. 실제 최신 체결량·OI·호가는 여기서 실시간(또는 지연 시세)으로 확인할 수 있습니다.</div>
-    <div class="link-grid">
-      <a class="link-card" href="https://www.cmegroup.com/market-data/browse-data/exchange-volume.html" target="_blank" rel="noopener">
-        <div><div class="l-name">Daily Exchange Volume &amp; OI</div><div class="l-desc">거래소 전체 일별 거래량·미결제약정 리포트</div></div>
-        <div class="l-arrow">→</div>
-      </a>
-      <a class="link-card" href="https://www.cmegroup.com/markets/equities/single-stock-futures.html" target="_blank" rel="noopener">
-        <div><div class="l-name">Single Stock Futures 상품 페이지</div><div class="l-desc">전체 77개 종목 리스트 · 실시간 시세</div></div>
-        <div class="l-arrow">→</div>
-      </a>
-      <a class="link-card" href="https://www.cmegroup.com/markets/products#sortField=oi&sortDirection=desc&subGroups=63" target="_blank" rel="noopener">
-        <div><div class="l-name">종목별 OI 정렬 뷰</div><div class="l-desc">미결제약정 기준 SSF 종목 순위</div></div>
-        <div class="l-arrow">→</div>
-      </a>
-      <a class="link-card" href="https://www.cmegroup.com/market-data/volume-open-interest.html" target="_blank" rel="noopener">
-        <div><div class="l-name">Volume &amp; OI 주간·월간 리포트</div><div class="l-desc">무료 제공 집계 데이터</div></div>
-        <div class="l-arrow">→</div>
-      </a>
-      <a class="link-card" href="https://www.cmegroup.com/articles/faqs/faq-single-stock-futures.html" target="_blank" rel="noopener">
-        <div><div class="l-name">SSF FAQ</div><div class="l-desc">CME 공식 FAQ</div></div>
-        <div class="l-arrow">→</div>
-      </a>
-      <a class="link-card" href="https://www.cmegroup.com/content/dam/cmegroup/markets/equities/files/single_stock_futures_launch_factcard.pdf" target="_blank" rel="noopener">
-        <div><div class="l-name">SSF Fact Card (PDF)</div><div class="l-desc">CME 공식 상품 요약 카드</div></div>
-        <div class="l-arrow">→</div>
-      </a>
-    </div>
-  </div>
+        // 2. 히스토리컬 거래량 미니 차트 생성 함수
+        function createMiniChart(dataArray) {
+            const maxVal = Math.max(...dataArray);
+            let chartHtml = '<div class="flex items-end justify-center h-8" title="' + dataArray.join(', ') + '">';
+            
+            dataArray.forEach(val => {
+                // 최대값 대비 비율로 높이 계산 (최소 4px ~ 최대 24px)
+                const height = Math.max(4, (val / maxVal) * 24);
+                chartHtml += `<div class="mini-bar" style="height: ${height}px;"></div>`;
+            });
+            chartHtml += '</div>';
+            return chartHtml;
+        }
 
-  <div class="footer">
-    <b>자료 출처</b> — CME Group 보도자료(2026.06.30) "CME Group to Launch Single Stock Futures on July 27" · CME Single Stock Futures 상품 페이지 및 FAQ · CME Daily Exchange Volume and Open Interest Report<br><br>
-    본 대시보드는 CME Group 공개 자료를 바탕으로 구성한 참고용 요약이며, 실시간 유료 API(WebSocket/REST, 라이선스 필요) 없이는 거래량·OI를 자동으로 갱신할 수 없습니다. 정확한 최신 수치는 상단 링크의 CME 공식 리포트를 확인하세요. 투자 권유 목적이 아닙니다.
-  </div>
+        // 3. 테이블 렌더링 함수
+        function renderTable(data) {
+            const tbody = document.getElementById('stockTableBody');
+            tbody.innerHTML = '';
+            
+            data.forEach(item => {
+                // 레버리지 비율 계산식: (전일정산가 * 승수) / 증거금
+                const leverage = (item.settlement * item.multiplier) / item.margin;
+                
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-900/60 transition';
+                tr.innerHTML = `
+                    <td class="py-4 px-6 flex items-center space-x-3">
+                        <span class="w-6 h-6 rounded-full bg-slate-800 text-slate-300 font-bold text-xs flex items-center justify-center">${item.rank}</span>
+                        <span class="font-bold text-white">${item.name} <span class="text-xs text-slate-500 ml-1 font-mono">${item.code}</span></span>
+                    </td>
+                    <td class="py-4 px-4 text-center">
+                        <span class="px-2 py-1 rounded text-xs font-medium ${item.multiplier === 10 ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' : 'bg-purple-500/10 text-purple-400 border border-purple-500/20'}">
+                            ${item.type} (x${item.multiplier})
+                        </span>
+                    </td>
+                    <td class="py-4 px-4 text-right font-mono text-slate-300">
+                        $${item.settlement.toLocaleString(undefined, {minimumFractionDigits: 2})}
+                    </td>
+                    <td class="py-4 px-4 text-right font-mono font-medium text-emerald-400">
+                        $${item.margin.toLocaleString()}
+                    </td>
+                    <td class="py-4 px-4 text-right">
+                        <span class="font-bold text-amber-400 text-base">${leverage.toFixed(2)}x</span>
+                    </td>
+                    <td class="py-4 px-4 text-center">
+                        ${createMiniChart(item.histVol)}
+                    </td>
+                    <td class="py-4 px-6 text-right font-mono font-bold text-white">
+                        ${item.volume.toLocaleString()} <span class="text-xs text-slate-500 font-sans font-normal">계약</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
 
-<script>
-function doRefresh(){
-  var t = document.getElementById('toast');
-  t.style.display = 'block';
-  var now = new Date();
-  var pad = n => String(n).padStart(2,'0');
-  document.getElementById('lastCheck').textContent =
-    '마지막 확인 · ' + now.getFullYear() + '.' + pad(now.getMonth()+1) + '.' + pad(now.getDate()) +
-    ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-}
-</script>
-
+        // 페이지 로드 시 렌더링 실행
+        window.onload = function() {
+            renderTable(cmeData);
+        };
+    </script>
 </body>
 </html>

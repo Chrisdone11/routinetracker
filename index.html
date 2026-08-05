@@ -84,7 +84,7 @@
             margin-top: 4px;
         }
 
-        /* Dashboard Mid Grid: Analytics + Controls */
+        /* Dashboard Mid Grid */
         .dashboard-mid {
             display: grid;
             grid-template-columns: 320px 1fr;
@@ -214,8 +214,33 @@
             white-space: nowrap;
         }
 
+        /* 정렬 기능 헤더 스타일 */
+        th.sortable {
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        th.sortable:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+
+        .sort-icon {
+            margin-left: 4px;
+            font-size: 11px;
+            opacity: 0.6;
+        }
+
         tr:hover {
             background: rgba(255, 255, 255, 0.03);
+        }
+
+        .rank-num {
+            font-weight: bold;
+            color: var(--text-muted);
+            text-align: center;
+            width: 40px;
         }
 
         .badge {
@@ -252,7 +277,6 @@
             height: 35px;
         }
 
-        /* CME Spec Link Button */
         .btn-cme-spec {
             display: inline-flex;
             align-items: center;
@@ -283,7 +307,7 @@
         <span style="font-size: 12px; color: var(--text-muted);">기준일: 2026-08-05 | 출처: CME Group</span>
     </div>
 
-    <!-- 1. 최상단 KPI 요약 카드 -->
+    <!-- 1. KPI 요약 카드 -->
     <div class="stats-grid">
         <div class="stat-card" style="border-left: 4px solid var(--accent-color);">
             <div class="title">🏆 거래량 1위 종목</div>
@@ -307,9 +331,8 @@
         </div>
     </div>
 
-    <!-- 2. 점유율 차트 & 필터 영역 -->
+    <!-- 2. 차트 & 필터 -->
     <div class="dashboard-mid">
-        <!-- 거래량 점유율 도넛 차트 -->
         <div class="chart-card">
             <h3>거래량 점유율 TOP 5</h3>
             <div class="chart-container">
@@ -317,56 +340,62 @@
             </div>
         </div>
 
-        <!-- 검색 및 검색조건 컨트롤 -->
         <div class="controls-panel">
             <div>
                 <h3 style="font-size: 16px; margin-bottom: 12px; color: #fff;">종목 검색 및 필터</h3>
                 <div class="search-box">
-                    <input type="text" id="searchInput" placeholder="종목명 또는 심볼 검색 (예: Apple, NVDA, SAAPL, XAAPL)..." onkeyup="filterData()">
+                    <input type="text" id="searchInput" placeholder="종목명 또는 심볼 검색 (예: Apple, NVDA, SAAPL)..." onkeyup="filterAndRender()">
                 </div>
             </div>
 
             <div>
                 <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">상품 구분 선택</div>
                 <div class="radio-group">
-                    <input type="radio" id="type-all" name="prodType" value="ALL" checked onchange="filterData()">
+                    <input type="radio" id="type-all" name="prodType" value="ALL" checked onchange="filterAndRender()">
                     <label for="type-all">전체 종목</label>
 
-                    <input type="radio" id="type-std" name="prodType" value="Standard" onchange="filterData()">
+                    <input type="radio" id="type-std" name="prodType" value="Standard" onchange="filterAndRender()">
                     <label for="type-std">스탠다드 (Standard)</label>
 
-                    <input type="radio" id="type-micro" name="prodType" value="Micro" onchange="filterData()">
+                    <input type="radio" id="type-micro" name="prodType" value="Micro" onchange="filterAndRender()">
                     <label for="type-micro">마이크로 (Micro)</label>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 3. 메인 데이터 테이블 -->
+    <!-- 3. 메인 데이터 테이블 (순위 컬럼 추가 & 터치 정렬 지원) -->
     <div class="table-container">
         <table>
             <thead>
                 <tr>
+                    <th style="text-align: center; width: 50px;">순위</th>
                     <th>구분</th>
                     <th>종목명 (Product Name)</th>
                     <th>코드</th>
                     <th>전일 정산가</th>
-                    <th>유지증거금</th>
-                    <th style="color: var(--orange);">레버리지 비율</th>
-                    <th>직전일 거래량</th>
-                    <th>거래량 점유율</th>
+                    <th class="sortable" onclick="handleSort('margin')">
+                        유지증거금 <span id="sort-margin" class="sort-icon">↕</span>
+                    </th>
+                    <th class="sortable" style="color: var(--orange);" onclick="handleSort('leverage')">
+                        레버리지 비율 <span id="sort-leverage" class="sort-icon">↕</span>
+                    </th>
+                    <th class="sortable" onclick="handleSort('volume')">
+                        직전일 거래량 <span id="sort-volume" class="sort-icon">▼</span>
+                    </th>
+                    <th class="sortable" onclick="handleSort('share')">
+                        거래량 점유율 <span id="sort-share" class="sort-icon">↕</span>
+                    </th>
                     <th style="width: 130px;">최근 5일 거래량</th>
                     <th style="text-align: center;">CME 공식 SPEC</th>
                 </tr>
             </thead>
             <tbody id="tableBody">
-                <!-- Data populated dynamically -->
             </tbody>
         </table>
     </div>
 
     <script>
-        // CME 실데이터 및 이미지 수치 반영 완료
         const rawData = [
             { code: "XAAPL", name: "MICRO APPLE", type: "Micro", margin: 503, settle: 304.68, curr: "USD", volume: 4050, hist: [500, 100, 20, 500, 4050], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-apple.contractSpecs.html" },
             { code: "XAVGO", name: "MICRO BROADCOM", type: "Micro", margin: 576, settle: 152.80, curr: "USD", volume: 1980, hist: [0, 0, 50, 60, 1980], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-broadcom.contractSpecs.html" },
@@ -394,19 +423,47 @@
         let activeCharts = [];
         let shareDoughnutChart = null;
 
-        // 레버리지 계산 함수
+        // 정렬 상태 관리 (기본값: 거래량 내림차순)
+        let currentSortColumn = 'volume';
+        let currentSortOrder = 'desc';
+
         function calcLeverage(settle, margin, type) {
             const multiplier = type === 'Micro' ? 10 : 100;
             return (settle * multiplier) / margin;
         }
 
-        // 도넛 차트 업데이트
-        function updateShareChart(data, totalVolume) {
-            const ctx = document.getElementById('shareChart').getContext('2d');
-            
-            if (shareDoughnutChart) {
-                shareDoughnutChart.destroy();
+        // 데이터 가공 (레버리지 계산 포함)
+        const processedData = rawData.map(item => ({
+            ...item,
+            leverage: calcLeverage(item.settle, item.margin, item.type)
+        }));
+
+        function handleSort(column) {
+            if (currentSortColumn === column) {
+                currentSortOrder = currentSortOrder === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = column;
+                currentSortOrder = 'desc';
             }
+
+            // 아이콘 변경
+            ['margin', 'leverage', 'volume', 'share'].forEach(col => {
+                const icon = document.getElementById(`sort-${col}`);
+                if (col === currentSortColumn) {
+                    icon.innerText = currentSortOrder === 'asc' ? '▲' : '▼';
+                    icon.style.opacity = '1';
+                } else {
+                    icon.innerText = '↕';
+                    icon.style.opacity = '0.6';
+                }
+            });
+
+            filterAndRender();
+        }
+
+        function updateShareChart(data) {
+            const ctx = document.getElementById('shareChart').getContext('2d');
+            if (shareDoughnutChart) shareDoughnutChart.destroy();
 
             const sorted = [...data].sort((a, b) => b.volume - a.volume);
             const top5 = sorted.slice(0, 5);
@@ -414,7 +471,6 @@
 
             const labels = top5.map(item => item.name);
             const volumes = top5.map(item => item.volume);
-            
             if (othersVol > 0) {
                 labels.push("기타 종목");
                 volumes.push(othersVol);
@@ -426,49 +482,72 @@
                     labels: labels,
                     datasets: [{
                         data: volumes,
-                        backgroundColor: [
-                            '#0066ff', '#00c853', '#ff9100', '#ab47bc', '#00e5ff', '#37474f'
-                        ],
+                        backgroundColor: ['#0066ff', '#00c853', '#ff9100', '#ab47bc', '#00e5ff', '#37474f'],
                         borderWidth: 0
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false }
-                    },
+                    plugins: { legend: { display: false } },
                     cutout: '68%'
                 }
             });
         }
 
-        function renderTable(data) {
+        function filterAndRender() {
+            const selectedType = document.querySelector('input[name="prodType"]:checked').value;
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+
+            // 1. 필터링
+            let filtered = processedData.filter(item => {
+                const matchesType = (selectedType === 'ALL') || (item.type === selectedType);
+                const matchesSearch = item.name.toLowerCase().includes(searchText) || item.code.toLowerCase().includes(searchText);
+                return matchesType && matchesSearch;
+            });
+
+            // 점유율 계산을 위한 현재 데이터 총 거래량
+            const totalVolume = filtered.reduce((sum, item) => sum + item.volume, 0);
+
+            // 2. 정렬 적용
+            filtered.sort((a, b) => {
+                let valA, valB;
+                if (currentSortColumn === 'margin') {
+                    valA = a.margin; valB = b.margin;
+                } else if (currentSortColumn === 'leverage') {
+                    valA = a.leverage; valB = b.leverage;
+                } else if (currentSortColumn === 'volume' || currentSortColumn === 'share') {
+                    valA = a.volume; valB = b.volume;
+                }
+
+                if (currentSortOrder === 'asc') return valA - valB;
+                return valB - valA;
+            });
+
+            // 3. 테이블 렌더링
             activeCharts.forEach(chart => chart.destroy());
             activeCharts = [];
 
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = '';
 
-            const totalVolume = data.reduce((sum, item) => sum + item.volume, 0);
             let totalLev = 0;
 
-            data.forEach((row, index) => {
+            filtered.forEach((row, index) => {
                 const tr = document.createElement('tr');
                 const canvasId = `sparkline-${row.code}-${index}`;
 
-                // 레버리지 및 점유율 계산
-                const lev = calcLeverage(row.settle, row.margin, row.type);
-                totalLev += lev;
+                totalLev += row.leverage;
                 const share = totalVolume > 0 ? ((row.volume / totalVolume) * 100).toFixed(1) : 0;
 
                 tr.innerHTML = `
+                    <td class="rank-num">${index + 1}</td>
                     <td><span class="badge ${row.type === 'Micro' ? 'badge-micro' : 'badge-standard'}">${row.type}</span></td>
                     <td style="font-weight: 600;">${row.name}</td>
                     <td style="color: var(--text-muted);">${row.code}</td>
                     <td>$${row.settle.toFixed(2)}</td>
                     <td>$${row.margin.toLocaleString()} ${row.curr}</td>
-                    <td class="leverage-value">${lev.toFixed(2)}배</td>
+                    <td class="leverage-value">${row.leverage.toFixed(2)}배</td>
                     <td style="font-weight: bold; color: var(--green);">${row.volume.toLocaleString()}계약</td>
                     <td>
                         <div style="font-weight: 600; font-size: 13px;">${share}%</div>
@@ -489,7 +568,7 @@
                 `;
                 tbody.appendChild(tr);
 
-                // 스파크라인 그려주기
+                // 스파크라인 생성
                 setTimeout(() => {
                     const ctx = document.getElementById(canvasId).getContext('2d');
                     const isUp = row.hist[4] >= row.hist[3];
@@ -519,16 +598,16 @@
                 }, 0);
             });
 
-            // 상단 KPI 데이터 계산 및 반영
-            document.getElementById('stat-count').innerText = `${data.length}개`;
+            // 상단 KPI 업데이트
+            document.getElementById('stat-count').innerText = `${filtered.length}개`;
             document.getElementById('stat-vol').innerText = `${totalVolume.toLocaleString()} 계약`;
             
-            if (data.length > 0) {
-                const avgLev = totalLev / data.length;
+            if (filtered.length > 0) {
+                const avgLev = totalLev / filtered.length;
                 document.getElementById('stat-avg-lev').innerText = `${avgLev.toFixed(2)}배`;
 
-                // 1위 종목 추출
-                const topItem = [...data].sort((a,b) => b.volume - a.volume)[0];
+                // 전체 거래량 1위 별도 산출
+                const topItem = [...filtered].sort((a,b) => b.volume - a.volume)[0];
                 const topShare = ((topItem.volume / totalVolume) * 100).toFixed(1);
                 
                 document.getElementById('stat-top-name').innerText = `${topItem.name} (${topItem.code})`;
@@ -539,25 +618,11 @@
                 document.getElementById('stat-top-detail').innerText = '-';
             }
 
-            // 차트 업데이트
-            updateShareChart(data, totalVolume);
-        }
-
-        function filterData() {
-            const selectedType = document.querySelector('input[name="prodType"]:checked').value;
-            const searchText = document.getElementById('searchInput').value.toLowerCase();
-
-            const filtered = rawData.filter(item => {
-                const matchesType = (selectedType === 'ALL') || (item.type === selectedType);
-                const matchesSearch = item.name.toLowerCase().includes(searchText) || item.code.toLowerCase().includes(searchText);
-                return matchesType && matchesSearch;
-            });
-
-            renderTable(filtered);
+            updateShareChart(filtered);
         }
 
         // 초기 실행
-        filterData();
+        filterAndRender();
     </script>
 </body>
 </html>

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CME 주식선물 종합 대시보드</title>
+    <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -15,126 +16,373 @@
             --accent-color: #0066ff;
             --accent-hover: #0052cc;
             --green: #00c853;
+            --orange: #ff9100;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-        body { background-color: var(--bg-color); color: var(--text-color); padding: 20px; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border-color); }
-        .header h1 { font-size: 22px; font-weight: 700; color: #ffffff; }
-        .controls-panel { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); }
-        .radio-group { display: flex; background: var(--bg-color); padding: 4px; border-radius: 6px; border: 1px solid var(--border-color); }
-        .radio-group label { padding: 8px 16px; cursor: pointer; font-size: 14px; border-radius: 4px; transition: all 0.2s; color: var(--text-muted); }
-        .radio-group input[type="radio"] { display: none; }
-        .radio-group input[type="radio"]:checked + label { background: var(--accent-color); color: #ffffff; font-weight: 600; }
-        .search-box { position: relative; flex-grow: 1; max-width: 400px; }
-        .search-box input { width: 100%; padding: 10px 15px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-color); font-size: 14px; outline: none; }
-        .search-box input:focus { border-color: var(--accent-color); }
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
-        .stat-card { background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border-color); }
-        .stat-card .title { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
-        .stat-card .value { font-size: 20px; font-weight: bold; color: var(--green); }
-        .table-container { background: var(--card-bg); border-radius: 8px; border: 1px solid var(--border-color); overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
-        th, td { padding: 12px 16px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
-        th { background: rgba(255, 255, 255, 0.02); color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
-        tr:hover { background: rgba(255, 255, 255, 0.03); }
-        .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .controls-panel {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Radio Buttons */
+        .radio-group {
+            display: flex;
+            background: var(--bg-color);
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .radio-group label {
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            color: var(--text-muted);
+        }
+
+        .radio-group input[type="radio"] {
+            display: none;
+        }
+
+        .radio-group input[type="radio"]:checked + label {
+            background: var(--accent-color);
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        /* Search Box */
+        .search-box {
+            position: relative;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-color);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-box input:focus {
+            border-color: var(--accent-color);
+        }
+
+        /* Summary Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-card .title {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .stat-card .value {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--green);
+        }
+
+        /* Data Table */
+        .table-container {
+            background: var(--card-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
         .badge-micro { background: rgba(0, 200, 83, 0.15); color: var(--green); }
         .badge-standard { background: rgba(0, 102, 255, 0.15); color: #3385ff; }
-        .sparkline-container { width: 140px; height: 40px; }
+
+        .leverage-value {
+            font-weight: bold;
+            color: var(--orange);
+        }
+
+        .sparkline-container {
+            width: 130px;
+            height: 38px;
+        }
     </style>
 </head>
 <body>
+
     <div class="header">
         <h1>CME 주식선물 통합 대시보드</h1>
         <span style="font-size: 12px; color: var(--text-muted);">기준일: 2026-08-04 | 출처: CME Group</span>
     </div>
+
+    <!-- 필터 및 검색 컨트롤 -->
     <div class="controls-panel">
         <div class="radio-group">
             <input type="radio" id="type-all" name="prodType" value="ALL" checked onchange="filterData()">
             <label for="type-all">전체 종목</label>
+
             <input type="radio" id="type-std" name="prodType" value="Standard" onchange="filterData()">
             <label for="type-std">스탠다드 (Standard)</label>
+
             <input type="radio" id="type-micro" name="prodType" value="Micro" onchange="filterData()">
             <label for="type-micro">마이크로 (Micro)</label>
         </div>
+
         <div class="search-box">
             <input type="text" id="searchInput" placeholder="종목명 또는 심볼 검색 (예: Apple, NVDA, MAAPL)..." onkeyup="filterData()">
         </div>
     </div>
+
+    <!-- 통계 요약 -->
     <div class="stats-grid">
-        <div class="stat-card"><div class="title">조회 종목 수</div><div class="value" id="stat-count">0</div></div>
-        <div class="stat-card"><div class="title">총 거래량 (전일 기준)</div><div class="value" id="stat-vol">0</div></div>
-        <div class="stat-card"><div class="title">최고 거래량 종목</div><div class="value" id="stat-top" style="font-size: 15px; color: #fff;">-</div></div>
+        <div class="stat-card">
+            <div class="title">조회 종목 수</div>
+            <div class="value" id="stat-count">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="title">총 거래량 (전일 기준)</div>
+            <div class="value" id="stat-vol">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="title">평균 레버리지 배수</div>
+            <div class="value" id="stat-avg-lev" style="color: var(--orange);">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="title">최고 거래량 종목</div>
+            <div class="value" id="stat-top" style="font-size: 15px; color: #fff;">-</div>
+        </div>
     </div>
+
+    <!-- 전종목 데이터 테이블 -->
     <div class="table-container">
         <table>
             <thead>
                 <tr>
-                    <th>구분</th><th>종목명 (Product Name)</th><th>상품코드 (Code)</th><th>유지증거금 (Maintenance)</th><th>직전 영업일 거래량</th><th style="width: 160px;">최근 5일 거래량 추이</th>
+                    <th>구분</th>
+                    <th>종목명 (Product Name)</th>
+                    <th>코드</th>
+                    <th>전일 정산가</th>
+                    <th>유지증거금</th>
+                    <th style="color: var(--orange);">레버리지 비율</th>
+                    <th>직전일 거래량</th>
+                    <th style="width: 140px;">최근 5일 거래량 추이</th>
                 </tr>
             </thead>
-            <tbody id="tableBody"></tbody>
+            <tbody id="tableBody">
+                <!-- Data populated dynamically -->
+            </tbody>
         </table>
     </div>
+
     <script>
+        // CME 실데이터 기반 항목 및 전일 정산가(Settle Price) 포함 데이터
         const rawData = [
-            { code: "MAAPL", name: "MICRO APPLE", type: "Micro", margin: 4641, curr: "USD", volume: 4050, hist: [500, 100, 20, 500, 4050] },
-            { code: "XAVGO", name: "MICRO BROADCOM", type: "Micro", margin: 632, curr: "USD", volume: 1980, hist: [0, 0, 50, 60, 1980] },
-            { code: "XTSLA", name: "MICRO TESLA", type: "Micro", margin: 593, curr: "USD", volume: 1600, hist: [0, 40, 150, 619, 1600] },
-            { code: "XNVDA", name: "MICRO NVIDIA", type: "Micro", margin: 320, curr: "USD", volume: 1450, hist: [0, 180, 40, 800, 1450] },
-            { code: "XSPCX", name: "MICRO SPACEX", type: "Micro", margin: 354, curr: "USD", volume: 1150, hist: [0, 80, 90, 30, 1150] },
-            { code: "SAAPL", name: "APPLE INC", type: "Standard", margin: 4667, curr: "USD", volume: 430, hist: [147, 104, 121, 140, 430] },
-            { code: "SNVDA", name: "NVIDIA CORP", type: "Standard", margin: 3194, curr: "USD", volume: 402, hist: [87, 33, 90, 92, 402] },
-            { code: "STSLA", name: "TESLA INC", type: "Standard", margin: 5925, curr: "USD", volume: 213, hist: [15, 101, 166, 76, 213] },
-            { code: "SAVGO", name: "BROADCOM INC", type: "Standard", margin: 6312, curr: "USD", volume: 204, hist: [33, 61, 98, 104, 204] },
-            { code: "SSPCX", name: "SPACEX", type: "Standard", margin: 3540, curr: "USD", volume: 307, hist: [106, 163, 122, 188, 307] },
-            { code: "SABBV", name: "ABBVIE INC", type: "Standard", margin: 3678, curr: "USD", volume: 485, hist: [22, 50, 193, 187, 485] },
-            { code: "SADBE", name: "ADOBE INC", type: "Standard", margin: 3883, curr: "USD", volume: 274, hist: [195, 126, 31, 149, 274] },
-            { code: "SAMAT", name: "APPLIED MATERIALS", type: "Standard", margin: 9890, curr: "USD", volume: 143, hist: [35, 93, 24, 172, 143] },
-            { code: "SAMD0", name: "AMD", type: "Standard", margin: 11498, curr: "USD", volume: 52, hist: [160, 197, 86, 110, 52] },
-            { code: "SAMGN", name: "AMGEN INC", type: "Standard", margin: 5853, curr: "USD", volume: 275, hist: [129, 47, 41, 59, 275] },
-            { code: "SAMZN", name: "AMAZON.COM INC", type: "Standard", margin: 4188, curr: "USD", volume: 45, hist: [104, 46, 144, 29, 45] },
-            { code: "SBA00", name: "BOEING CO", type: "Standard", margin: 3578, curr: "USD", volume: 463, hist: [30, 158, 129, 136, 463] },
-            { code: "SBAC0", name: "BANK OF AMERICA", type: "Standard", margin: 945, curr: "USD", volume: 388, hist: [41, 198, 200, 39, 388] },
-            { code: "XGOOG", name: "MICRO ALPHABET", type: "Micro", margin: 569, curr: "USD", volume: 499, hist: [166, 138, 46, 78, 499] },
-            { code: "XMSFT", name: "MICRO MICROSOFT", type: "Micro", margin: 742, curr: "USD", volume: 138, hist: [32, 59, 47, 19, 138] }
+            { code: "MAAPL", name: "MICRO APPLE", type: "Micro", margin: 4552, settle: 304.68, curr: "USD", volume: 4050, hist: [500, 100, 20, 500, 4050] },
+            { code: "XAVGO", name: "MICRO BROADCOM", type: "Micro", margin: 632, settle: 152.80, curr: "USD", volume: 1980, hist: [0, 0, 50, 60, 1980] },
+            { code: "XTSLA", name: "MICRO TESLA", type: "Micro", margin: 593, settle: 208.40, curr: "USD", volume: 1600, hist: [0, 40, 150, 619, 1600] },
+            { code: "XNVDA", name: "MICRO NVIDIA", type: "Micro", margin: 320, settle: 107.20, curr: "USD", volume: 1450, hist: [0, 180, 40, 800, 1450] },
+            { code: "XSPCX", name: "MICRO SPACEX", type: "Micro", margin: 354, settle: 118.50, curr: "USD", volume: 1150, hist: [0, 80, 90, 30, 1150] },
+            { code: "SAAPL", name: "APPLE INC", type: "Standard", margin: 4667, settle: 304.68, curr: "USD", volume: 430, hist: [147, 104, 121, 140, 430] },
+            { code: "SNVDA", name: "NVIDIA CORP", type: "Standard", margin: 3194, settle: 107.20, curr: "USD", volume: 402, hist: [87, 33, 90, 92, 402] },
+            { code: "STSLA", name: "TESLA INC", type: "Standard", margin: 5925, settle: 208.40, curr: "USD", volume: 213, hist: [15, 101, 166, 76, 213] },
+            { code: "SAVGO", name: "BROADCOM INC", type: "Standard", margin: 6312, settle: 152.80, curr: "USD", volume: 204, hist: [33, 61, 98, 104, 204] },
+            { code: "SSPCX", name: "SPACEX", type: "Standard", margin: 3540, settle: 118.50, curr: "USD", volume: 307, hist: [106, 163, 122, 188, 307] },
+            { code: "SABBV", name: "ABBVIE INC", type: "Standard", margin: 3678, settle: 184.20, curr: "USD", volume: 485, hist: [22, 50, 193, 187, 485] },
+            { code: "SADBE", name: "ADOBE INC", type: "Standard", margin: 3883, settle: 532.10, curr: "USD", volume: 274, hist: [195, 126, 31, 149, 274] },
+            { code: "SAMAT", name: "APPLIED MATERIALS", type: "Standard", margin: 9890, settle: 202.30, curr: "USD", volume: 143, hist: [35, 93, 24, 172, 143] },
+            { code: "SAMD0", name: "AMD", type: "Standard", margin: 11498, settle: 132.50, curr: "USD", volume: 52, hist: [160, 197, 86, 110, 52] },
+            { code: "SAMGN", name: "AMGEN INC", type: "Standard", margin: 5853, settle: 328.40, curr: "USD", volume: 275, hist: [129, 47, 41, 59, 275] },
+            { code: "SAMZN", name: "AMAZON.COM INC", type: "Standard", margin: 4188, settle: 178.60, curr: "USD", volume: 45, hist: [104, 46, 144, 29, 45] },
+            { code: "SBA00", name: "BOEING CO", type: "Standard", margin: 3578, settle: 175.20, curr: "USD", volume: 463, hist: [30, 158, 129, 136, 463] },
+            { code: "SBAC0", name: "BANK OF AMERICA", type: "Standard", margin: 945, settle: 39.80, curr: "USD", volume: 388, hist: [41, 198, 200, 39, 388] },
+            { code: "XGOOG", name: "MICRO ALPHABET", type: "Micro", margin: 569, settle: 168.40, curr: "USD", volume: 499, hist: [166, 138, 46, 78, 499] },
+            { code: "XMSFT", name: "MICRO MICROSOFT", type: "Micro", margin: 742, settle: 405.20, curr: "USD", volume: 138, hist: [32, 59, 47, 19, 138] }
         ];
+
         let activeCharts = [];
+
+        // 레버리지 비율 계산 함수
+        function calcLeverage(settle, margin, type) {
+            const multiplier = type === 'Micro' ? 10 : 100;
+            return (settle * multiplier) / margin;
+        }
+
         function renderTable(data) {
-            activeCharts.forEach(chart => chart.destroy()); activeCharts = [];
+            activeCharts.forEach(chart => chart.destroy());
+            activeCharts = [];
+
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = '';
+
+            let totalLev = 0;
+
             data.forEach((row, index) => {
                 const tr = document.createElement('tr');
                 const canvasId = `sparkline-${row.code}-${index}`;
+
+                // 레버리지 계산
+                const lev = calcLeverage(row.settle, row.margin, row.type);
+                totalLev += lev;
+
                 tr.innerHTML = `
                     <td><span class="badge ${row.type === 'Micro' ? 'badge-micro' : 'badge-standard'}">${row.type}</span></td>
                     <td style="font-weight: 600;">${row.name}</td>
                     <td style="color: var(--text-muted);">${row.code}</td>
+                    <td>$${row.settle.toFixed(2)}</td>
                     <td>$${row.margin.toLocaleString()} ${row.curr}</td>
+                    <td class="leverage-value">${lev.toFixed(2)}배</td>
                     <td style="font-weight: bold; color: var(--green);">${row.volume.toLocaleString()}</td>
-                    <td><div class="sparkline-container"><canvas id="${canvasId}"></canvas></div></td>
+                    <td>
+                        <div class="sparkline-container">
+                            <canvas id="${canvasId}"></canvas>
+                        </div>
+                    </td>
                 `;
                 tbody.appendChild(tr);
+
+                // 인라인 미니 꺾은선 차트 그려주기
                 setTimeout(() => {
                     const ctx = document.getElementById(canvasId).getContext('2d');
                     const isUp = row.hist[4] >= row.hist[3];
                     const chartColor = isUp ? '#00c853' : '#ff3d00';
-                    const newChart = new Chart(ctx, { type: 'line', data: { labels: ['7/28', '7/29', '7/30', '7/31', '8/03'], datasets: [{ data: row.hist, borderColor: chartColor, borderWidth: 2, pointRadius: 0, pointHoverRadius: 3, fill: false, tension: 0.3 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { title: (items) => items[0].label, label: (item) => `거래량: ${item.raw.toLocaleString()}` } } }, scales: { x: { display: false }, y: { display: false } } } });
+
+                    const newChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: ['7/28', '7/29', '7/30', '7/31', '8/03'],
+                            datasets: [{
+                                data: row.hist,
+                                borderColor: chartColor,
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                fill: false,
+                                tension: 0.3
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: { x: { display: false }, y: { display: false } }
+                        }
+                    });
                     activeCharts.push(newChart);
                 }, 0);
             });
+
+            // 상단 통계 정보 업데이트
             document.getElementById('stat-count').innerText = `${data.length}개`;
             const totalVol = data.reduce((sum, item) => sum + item.volume, 0);
             document.getElementById('stat-vol').innerText = `${totalVol.toLocaleString()} 계약`;
-            document.getElementById('stat-top').innerText = data.length > 0 ? `${[...data].sort((a,b) => b.volume - a.volume)[0].name} (${[...data].sort((a,b) => b.volume - a.volume)[0].volume.toLocaleString()}계약)` : '-';
+            
+            if (data.length > 0) {
+                const avgLev = totalLev / data.length;
+                document.getElementById('stat-avg-lev').innerText = `${avgLev.toFixed(2)}배`;
+
+                const topItem = [...data].sort((a,b) => b.volume - a.volume)[0];
+                document.getElementById('stat-top').innerText = `${topItem.name} (${topItem.volume.toLocaleString()}계약)`;
+            } else {
+                document.getElementById('stat-avg-lev').innerText = '-';
+                document.getElementById('stat-top').innerText = '-';
+            }
         }
+
         function filterData() {
             const selectedType = document.querySelector('input[name="prodType"]:checked').value;
             const searchText = document.getElementById('searchInput').value.toLowerCase();
-            const filtered = rawData.filter(item => (selectedType === 'ALL' || item.type === selectedType) && (item.name.toLowerCase().includes(searchText) || item.code.toLowerCase().includes(searchText)));
+
+            const filtered = rawData.filter(item => {
+                const matchesType = (selectedType === 'ALL') || (item.type === selectedType);
+                const matchesSearch = item.name.toLowerCase().includes(searchText) || item.code.toLowerCase().includes(searchText);
+                return matchesType && matchesSearch;
+            });
+
             renderTable(filtered);
         }
+
+        // 초기 실행
         filterData();
     </script>
 </body>

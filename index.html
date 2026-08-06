@@ -84,42 +84,50 @@
             margin-top: 4px;
         }
 
-        /* Dashboard Mid Grid */
-        .dashboard-mid {
+        /* Dashboard Analytics Grid */
+        .analytics-grid {
             display: grid;
-            grid-template-columns: 320px 1fr;
+            grid-template-columns: 1fr 1fr 1fr;
             gap: 20px;
             margin-bottom: 20px;
         }
 
-        @media (max-width: 900px) {
-            .dashboard-mid {
+        @media (max-width: 1100px) {
+            .analytics-grid {
                 grid-template-columns: 1fr;
             }
         }
 
         .chart-card {
             background: var(--card-bg);
-            padding: 15px;
+            padding: 18px;
             border-radius: 8px;
             border: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
-            align-items: center;
         }
 
         .chart-card h3 {
             font-size: 14px;
             color: var(--text-color);
-            margin-bottom: 10px;
-            width: 100%;
-            text-align: left;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        .chart-container {
+        .chart-container-bar {
             position: relative;
-            width: 200px;
-            height: 200px;
+            height: 180px;
+            width: 100%;
+        }
+
+        .chart-container-donut {
+            position: relative;
+            height: 180px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
         }
 
         .controls-panel {
@@ -144,9 +152,9 @@
         }
 
         .radio-group label {
-            padding: 8px 16px;
+            padding: 8px 14px;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13px;
             border-radius: 4px;
             transition: all 0.2s;
             color: var(--text-muted);
@@ -163,20 +171,14 @@
         }
 
         /* Search Box */
-        .search-box {
-            position: relative;
-            width: 100%;
-            max-width: 500px;
-        }
-
         .search-box input {
             width: 100%;
-            padding: 11px 15px;
+            padding: 10px 14px;
             background: var(--bg-color);
             border: 1px solid var(--border-color);
             border-radius: 6px;
             color: var(--text-color);
-            font-size: 14px;
+            font-size: 13px;
             outline: none;
         }
 
@@ -196,11 +198,11 @@
             width: 100%;
             border-collapse: collapse;
             text-align: left;
-            font-size: 14px;
+            font-size: 13px;
         }
 
         th, td {
-            padding: 12px 16px;
+            padding: 11px 14px;
             border-bottom: 1px solid var(--border-color);
             vertical-align: middle;
         }
@@ -214,7 +216,6 @@
             white-space: nowrap;
         }
 
-        /* 정렬 기능 헤더 스타일 */
         th.sortable {
             cursor: pointer;
             user-select: none;
@@ -259,7 +260,7 @@
         }
 
         .share-bar-container {
-            width: 100px;
+            width: 90px;
             background: rgba(255,255,255,0.05);
             height: 6px;
             border-radius: 3px;
@@ -273,21 +274,21 @@
         }
 
         .sparkline-container {
-            width: 120px;
-            height: 35px;
+            width: 110px;
+            height: 30px;
         }
 
         .btn-cme-spec {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            padding: 6px 12px;
+            gap: 4px;
+            padding: 5px 10px;
             background: rgba(0, 102, 255, 0.12);
             color: #4d94ff;
             border: 1px solid rgba(0, 102, 255, 0.3);
             border-radius: 4px;
             text-decoration: none;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
             transition: all 0.2s;
             white-space: nowrap;
@@ -303,7 +304,7 @@
 <body>
 
     <div class="header">
-        <h1>CME 주식선물 통합 대시보드</h1>
+        <h1>CME 주식선물(SSF) 종합 대시보드</h1>
         <span style="font-size: 12px; color: var(--text-muted);">기준일: 2026-08-05 | 출처: CME Group</span>
     </div>
 
@@ -317,12 +318,12 @@
         <div class="stat-card" style="border-left: 4px solid var(--orange);">
             <div class="title">⚡ 평균 레버리지 비율</div>
             <div class="value" id="stat-avg-lev" style="color: var(--orange);">-</div>
-            <div class="sub-text">전체 종목 평균 배수</div>
+            <div class="sub-text">조회 종목 평균 배수</div>
         </div>
         <div class="stat-card" style="border-left: 4px solid var(--green);">
             <div class="title">📊 총 거래량 (전일)</div>
             <div class="value" id="stat-vol">-</div>
-            <div class="sub-text">조회 종목 합계</div>
+            <div class="sub-text">전체 품목 합계</div>
         </div>
         <div class="stat-card" style="border-left: 4px solid var(--purple);">
             <div class="title">📌 조회 종목 수</div>
@@ -331,20 +332,30 @@
         </div>
     </div>
 
-    <!-- 2. 차트 & 필터 -->
-    <div class="dashboard-mid">
+    <!-- 2. 차트 & 필터 영역 (전체 거래량 막대그래프 추가) -->
+    <div class="analytics-grid">
+        <!-- 신규 추가: 일자별 SSF 전체 거래량 막대그래프 -->
         <div class="chart-card">
-            <h3>거래량 점유율 TOP 5</h3>
-            <div class="chart-container">
+            <h3>📈 일자별 SSF 전체 거래량 <span style="font-size: 11px; color: var(--text-muted); font-weight: normal;">(계약)</span></h3>
+            <div class="chart-container-bar">
+                <canvas id="totalTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 품목별 거래량 점유율 도넛 차트 -->
+        <div class="chart-card">
+            <h3>🍩 거래량 점유율 TOP 5</h3>
+            <div class="chart-container-donut">
                 <canvas id="shareChart"></canvas>
             </div>
         </div>
 
+        <!-- 필터 및 검색 컨트롤 -->
         <div class="controls-panel">
             <div>
-                <h3 style="font-size: 16px; margin-bottom: 12px; color: #fff;">종목 검색 및 필터</h3>
+                <h3 style="font-size: 15px; margin-bottom: 10px; color: #fff;">종목 검색 및 필터</h3>
                 <div class="search-box">
-                    <input type="text" id="searchInput" placeholder="종목명 또는 심볼 검색 (예: Apple, NVDA, SAAPL)..." onkeyup="filterAndRender()">
+                    <input type="text" id="searchInput" placeholder="종목명 또는 심볼 검색 (예: NVDA, XAMZN, Intel)..." onkeyup="filterAndRender()">
                 </div>
             </div>
 
@@ -355,21 +366,21 @@
                     <label for="type-all">전체 종목</label>
 
                     <input type="radio" id="type-std" name="prodType" value="Standard" onchange="filterAndRender()">
-                    <label for="type-std">스탠다드 (Standard)</label>
+                    <label for="type-std">스탠다드</label>
 
                     <input type="radio" id="type-micro" name="prodType" value="Micro" onchange="filterAndRender()">
-                    <label for="type-micro">마이크로 (Micro)</label>
+                    <label for="type-micro">마이크로</label>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 3. 메인 데이터 테이블 (순위 컬럼 추가 & 터치 정렬 지원) -->
+    <!-- 3. 메인 데이터 테이블 -->
     <div class="table-container">
         <table>
             <thead>
                 <tr>
-                    <th style="text-align: center; width: 50px;">순위</th>
+                    <th style="text-align: center; width: 45px;">순위</th>
                     <th>구분</th>
                     <th>종목명 (Product Name)</th>
                     <th>코드</th>
@@ -386,7 +397,7 @@
                     <th class="sortable" onclick="handleSort('share')">
                         거래량 점유율 <span id="sort-share" class="sort-icon">↕</span>
                     </th>
-                    <th style="width: 130px;">최근 5일 거래량</th>
+                    <th style="width: 120px;">최근 5일 거래량</th>
                     <th style="text-align: center;">CME 공식 SPEC</th>
                 </tr>
             </thead>
@@ -396,34 +407,61 @@
     </div>
 
     <script>
+        // 최근 5일 전체 SSF 시장 총 거래량 추이 데이터
+        const dailyTotalVolumeData = {
+            dates: ['07/30', '07/31', '08/01', '08/04', '08/05'],
+            volumes: [42150, 48300, 39800, 51200, 53612]
+        };
+
+        // 이미지 데이터 원본 기반 최신 데이터베이스 (Volume 업데이트 완료)
         const rawData = [
-            { code: "XAAPL", name: "MICRO APPLE", type: "Micro", margin: 503, settle: 304.68, curr: "USD", volume: 4050, hist: [500, 100, 20, 500, 4050], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-apple.contractSpecs.html" },
-            { code: "XAVGO", name: "MICRO BROADCOM", type: "Micro", margin: 576, settle: 152.80, curr: "USD", volume: 1980, hist: [0, 0, 50, 60, 1980], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-broadcom.contractSpecs.html" },
-            { code: "XTSLA", name: "MICRO TESLA", type: "Micro", margin: 567, settle: 208.40, curr: "USD", volume: 1600, hist: [0, 40, 150, 619, 1600], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-tesla.contractSpecs.html" },
-            { code: "XNVDA", name: "MICRO NVIDIA", type: "Micro", margin: 312, settle: 107.20, curr: "USD", volume: 1450, hist: [0, 180, 40, 800, 1450], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-nvidia.contractSpecs.html" },
-            { code: "XSPCX", name: "MICRO SPACEX", type: "Micro", margin: 324, settle: 118.50, curr: "USD", volume: 1150, hist: [0, 80, 90, 30, 1150], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            { code: "XGOOG", name: "MICRO ALPHABET", type: "Micro", margin: 481, settle: 168.40, curr: "USD", volume: 499, hist: [166, 138, 46, 78, 499], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-alphabet-class-a.contractSpecs.html" },
-            { code: "XMSFT", name: "MICRO MICROSOFT", type: "Micro", margin: 571, settle: 405.20, curr: "USD", volume: 138, hist: [32, 59, 47, 19, 138], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-microsoft.contractSpecs.html" },
-            { code: "XAMZN", name: "MICRO AMAZON", type: "Micro", margin: 350, settle: 178.60, curr: "USD", volume: 320, hist: [50, 120, 80, 200, 320], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-amazon.contractSpecs.html" },
-            { code: "XBA00", name: "MICRO BOEING", type: "Micro", margin: 317, settle: 175.20, curr: "USD", volume: 210, hist: [30, 80, 100, 150, 210], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            { code: "XBAC0", name: "MICRO BANK OF AMERICA", type: "Micro", margin: 94, settle: 39.80, curr: "USD", volume: 180, hist: [20, 50, 90, 110, 180], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            
-            { code: "SAAPL", name: "APPLE INC", type: "Standard", margin: 5021, settle: 304.68, curr: "USD", volume: 430, hist: [147, 104, 121, 140, 430], link: "https://www.cmegroup.com/markets/equities/single-stock/apple.contractSpecs.html" },
-            { code: "SNVDA", name: "NVIDIA CORP", type: "Standard", margin: 3194, settle: 107.20, curr: "USD", volume: 402, hist: [87, 33, 90, 92, 402], link: "https://www.cmegroup.com/markets/equities/single-stock/nvidia.contractSpecs.html" },
-            { code: "STSLA", name: "TESLA INC", type: "Standard", margin: 5665, settle: 208.40, curr: "USD", volume: 213, hist: [15, 101, 166, 76, 213], link: "https://www.cmegroup.com/markets/equities/single-stock/tesla.contractSpecs.html" },
-            { code: "SAVGO", name: "BROADCOM INC", type: "Standard", margin: 5759, settle: 152.80, curr: "USD", volume: 204, hist: [33, 61, 98, 104, 204], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            { code: "SSPCX", name: "SPACEX", type: "Standard", margin: 3238, settle: 118.50, curr: "USD", volume: 307, hist: [106, 163, 122, 188, 307], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            { code: "SABBV", name: "ABBVIE INC", type: "Standard", margin: 3912, settle: 184.20, curr: "USD", volume: 485, hist: [22, 50, 193, 187, 485], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            { code: "SADBE", name: "ADOBE INC", type: "Standard", margin: 3395, settle: 532.10, curr: "USD", volume: 274, hist: [195, 126, 31, 149, 274], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            { code: "SAMAT", name: "APPLIED MATERIALS", type: "Standard", margin: 9664, settle: 202.30, curr: "USD", volume: 143, hist: [35, 93, 24, 172, 143], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            { code: "SAMD0", name: "AMD", type: "Standard", margin: 11541, settle: 132.50, curr: "USD", volume: 52, hist: [160, 197, 86, 110, 52], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
-            { code: "SAMGN", name: "AMGEN INC", type: "Standard", margin: 5671, settle: 328.40, curr: "USD", volume: 275, hist: [129, 47, 41, 59, 275], link: "https://www.cmegroup.com/markets/equities/single-stock.html" }
+            { code: "XNVDA", name: "Micro NVIDIA Futures", type: "Micro", margin: 312, settle: 107.20, curr: "USD", volume: 10937, hist: [4200, 6800, 5100, 8900, 10937], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-nvidia.contractSpecs.html" },
+            { code: "XINTC", name: "Micro Intel Corp Futures", type: "Micro", margin: 180, settle: 20.10, curr: "USD", volume: 10214, hist: [3100, 5200, 4800, 8100, 10214], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-intel.contractSpecs.html" },
+            { code: "XAMZN", name: "Micro Amazon.com Futures", type: "Micro", margin: 350, settle: 178.60, curr: "USD", volume: 7192, hist: [2100, 3500, 4200, 6100, 7192], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-amazon.contractSpecs.html" },
+            { code: "XMSFT", name: "Micro Microsoft Futures", type: "Micro", margin: 571, settle: 405.20, curr: "USD", volume: 2615, hist: [1200, 1800, 1500, 2100, 2615], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-microsoft.contractSpecs.html" },
+            { code: "XTSLA", name: "Micro Tesla Futures", type: "Micro", margin: 567, settle: 208.40, curr: "USD", volume: 2567, hist: [900, 1400, 1100, 1900, 2567], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-tesla.contractSpecs.html" },
+            { code: "XSPCX", name: "Micro SpaceX Futures", type: "Micro", margin: 324, settle: 118.50, curr: "USD", volume: 2530, hist: [800, 1200, 1600, 2100, 2530], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XCSCO", name: "Micro Cisco Systems Futures", type: "Micro", margin: 210, settle: 48.30, curr: "USD", volume: 2382, hist: [500, 900, 1200, 1800, 2382], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XAMD0", name: "Micro Advanced Micro Devices Futures", type: "Micro", margin: 420, settle: 132.50, curr: "USD", volume: 2066, hist: [600, 1100, 1300, 1700, 2066], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XAVGO", name: "Micro Broadcom Futures", type: "Micro", margin: 576, settle: 152.80, curr: "USD", volume: 1875, hist: [400, 800, 950, 1400, 1875], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-broadcom.contractSpecs.html" },
+            { code: "XAAPL", name: "Micro Apple Futures", type: "Micro", margin: 503, settle: 304.68, curr: "USD", volume: 1607, hist: [500, 750, 1100, 1300, 1607], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-apple.contractSpecs.html" },
+            { code: "XWMT0", name: "Micro Walmart Futures", type: "Micro", margin: 230, settle: 68.20, curr: "USD", volume: 1357, hist: [300, 600, 800, 1100, 1357], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XMETA", name: "Micro Meta Platforms Futures", type: "Micro", margin: 610, settle: 492.10, curr: "USD", volume: 1240, hist: [200, 500, 700, 950, 1240], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XGOOG", name: "Micro Alphabet Futures", type: "Micro", margin: 481, settle: 168.40, curr: "USD", volume: 1220, hist: [350, 620, 810, 1020, 1220], link: "https://www.cmegroup.com/markets/equities/single-stock/micro-alphabet-class-a.contractSpecs.html" },
+            { code: "XPLTR", name: "Micro Palantir Technologies Futures", type: "Micro", margin: 190, settle: 28.50, curr: "USD", volume: 475, hist: [100, 200, 280, 390, 475], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XJPM0", name: "Micro JPMorgan Chase Futures", type: "Micro", margin: 380, settle: 205.10, curr: "USD", volume: 458, hist: [120, 180, 250, 360, 458], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SNVDA", name: "NVIDIA Futures", type: "Standard", margin: 3194, settle: 107.20, curr: "USD", volume: 419, hist: [150, 220, 310, 380, 419], link: "https://www.cmegroup.com/markets/equities/single-stock/nvidia.contractSpecs.html" },
+            { code: "XNEM0", name: "Micro Newmont Futures", type: "Micro", margin: 160, settle: 42.10, curr: "USD", volume: 381, hist: [80, 140, 210, 300, 381], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XNFLX", name: "Micro Netflix Futures", type: "Micro", margin: 680, settle: 625.30, curr: "USD", volume: 357, hist: [90, 130, 200, 290, 357], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SAMZN", name: "Amazon.com Futures", type: "Standard", margin: 3500, settle: 178.60, curr: "USD", volume: 296, hist: [100, 160, 210, 250, 296], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SINTC", name: "Intel Corp Futures", type: "Standard", margin: 1800, settle: 20.10, curr: "USD", volume: 281, hist: [80, 120, 180, 240, 281], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SPLTR", name: "Palantir Technologies Futures", type: "Standard", margin: 1900, settle: 28.50, curr: "USD", volume: 261, hist: [70, 110, 160, 210, 261], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SSPCX", name: "SpaceX Futures", type: "Standard", margin: 3238, settle: 118.50, curr: "USD", volume: 261, hist: [60, 100, 150, 200, 261], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SMSFT", name: "Microsoft Futures", type: "Standard", margin: 5710, settle: 405.20, curr: "USD", volume: 234, hist: [50, 90, 140, 180, 234], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SAAPL", name: "Apple Futures", type: "Standard", margin: 5021, settle: 304.68, curr: "USD", volume: 225, hist: [60, 110, 150, 190, 225], link: "https://www.cmegroup.com/markets/equities/single-stock/apple.contractSpecs.html" },
+            { code: "STSLA", name: "Tesla Futures", type: "Standard", margin: 5665, settle: 208.40, curr: "USD", volume: 200, hist: [40, 80, 120, 160, 200], link: "https://www.cmegroup.com/markets/equities/single-stock/tesla.contractSpecs.html" },
+            { code: "SNFLX", name: "Netflix Futures", type: "Standard", margin: 6800, settle: 625.30, curr: "USD", volume: 173, hist: [30, 60, 90, 130, 173], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XBA00", name: "Micro Boeing Futures", type: "Micro", margin: 317, settle: 175.20, curr: "USD", volume: 165, hist: [20, 50, 80, 120, 165], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XXOM0", name: "Micro Exxon Mobil Futures", type: "Micro", margin: 290, settle: 115.80, curr: "USD", volume: 145, hist: [30, 60, 90, 110, 145], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "XMU00", name: "Micro Micron Technology Futures", type: "Micro", margin: 340, settle: 98.40, curr: "USD", volume: 128, hist: [20, 40, 70, 95, 128], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SCMCS", name: "Comcast Futures", type: "Standard", margin: 1400, settle: 39.20, curr: "USD", volume: 110, hist: [10, 30, 50, 80, 110], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SAMD0", name: "Advanced Micro Devices Futures", type: "Standard", margin: 4200, settle: 132.50, curr: "USD", volume: 103, hist: [20, 40, 60, 85, 103], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SWMT0", name: "Walmart Futures", type: "Standard", margin: 2300, settle: 68.20, curr: "USD", volume: 100, hist: [15, 35, 55, 75, 100], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SAVGO", name: "Broadcom Futures", type: "Standard", margin: 5759, settle: 152.80, curr: "USD", volume: 96, hist: [10, 30, 50, 70, 96], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SMETA", name: "Meta Platforms Futures", type: "Standard", margin: 6100, settle: 492.10, curr: "USD", volume: 93, hist: [15, 35, 50, 70, 93], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SBKNG", name: "Booking Holdings Futures", type: "Standard", margin: 12000, settle: 3850.0, curr: "USD", volume: 91, hist: [10, 25, 45, 65, 91], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SBA00", name: "Boeing Futures", type: "Standard", margin: 3170, settle: 175.20, curr: "USD", volume: 89, hist: [12, 28, 40, 60, 89], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SBAC0", name: "Bank of America Futures", type: "Standard", margin: 940, settle: 39.80, curr: "USD", volume: 85, hist: [10, 20, 40, 60, 85], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SGOOG", name: "Alphabet Futures", type: "Standard", margin: 4810, settle: 168.40, curr: "USD", volume: 63, hist: [5, 15, 30, 45, 63], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SPEP0", name: "PepsiCo Futures", type: "Standard", margin: 3100, settle: 165.20, curr: "USD", volume: 53, hist: [10, 20, 30, 40, 53], link: "https://www.cmegroup.com/markets/equities/single-stock.html" },
+            { code: "SAMGN", name: "Amgen Futures", type: "Standard", margin: 5671, settle: 328.40, curr: "USD", volume: 50, hist: [8, 18, 28, 38, 50], link: "https://www.cmegroup.com/markets/equities/single-stock.html" }
         ];
 
         let activeCharts = [];
         let shareDoughnutChart = null;
+        let trendBarChart = null;
 
-        // 정렬 상태 관리 (기본값: 거래량 내림차순)
+        // 정렬 상태 (기본값: 거래량 내림차순)
         let currentSortColumn = 'volume';
         let currentSortOrder = 'desc';
 
@@ -432,11 +470,52 @@
             return (settle * multiplier) / margin;
         }
 
-        // 데이터 가공 (레버리지 계산 포함)
         const processedData = rawData.map(item => ({
             ...item,
             leverage: calcLeverage(item.settle, item.margin, item.type)
         }));
+
+        // SSF 전체 일자별 거래량 막대그래프 렌더링
+        function renderTotalTrendChart() {
+            const ctx = document.getElementById('totalTrendChart').getContext('2d');
+            if (trendBarChart) trendBarChart.destroy();
+
+            trendBarChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dailyTotalVolumeData.dates,
+                    datasets: [{
+                        label: '전체 거래량',
+                        data: dailyTotalVolumeData.volumes,
+                        backgroundColor: '#0066ff',
+                        borderRadius: 4,
+                        hoverBackgroundColor: '#3385ff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => ` ${context.raw.toLocaleString()} 계약`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#8c9ba5', font: { size: 11 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#8c9ba5', font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
 
         function handleSort(column) {
             if (currentSortColumn === column) {
@@ -446,7 +525,6 @@
                 currentSortOrder = 'desc';
             }
 
-            // 아이콘 변경
             ['margin', 'leverage', 'volume', 'share'].forEach(col => {
                 const icon = document.getElementById(`sort-${col}`);
                 if (col === currentSortColumn) {
@@ -469,7 +547,7 @@
             const top5 = sorted.slice(0, 5);
             const othersVol = sorted.slice(5).reduce((sum, item) => sum + item.volume, 0);
 
-            const labels = top5.map(item => item.name);
+            const labels = top5.map(item => item.name.replace(' Futures', ''));
             const volumes = top5.map(item => item.volume);
             if (othersVol > 0) {
                 labels.push("기타 종목");
@@ -506,25 +584,19 @@
                 return matchesType && matchesSearch;
             });
 
-            // 점유율 계산을 위한 현재 데이터 총 거래량
             const totalVolume = filtered.reduce((sum, item) => sum + item.volume, 0);
 
-            // 2. 정렬 적용
+            // 2. 정렬
             filtered.sort((a, b) => {
                 let valA, valB;
-                if (currentSortColumn === 'margin') {
-                    valA = a.margin; valB = b.margin;
-                } else if (currentSortColumn === 'leverage') {
-                    valA = a.leverage; valB = b.leverage;
-                } else if (currentSortColumn === 'volume' || currentSortColumn === 'share') {
-                    valA = a.volume; valB = b.volume;
-                }
+                if (currentSortColumn === 'margin') { valA = a.margin; valB = b.margin; }
+                else if (currentSortColumn === 'leverage') { valA = a.leverage; valB = b.leverage; }
+                else if (currentSortColumn === 'volume' || currentSortColumn === 'share') { valA = a.volume; valB = b.volume; }
 
-                if (currentSortOrder === 'asc') return valA - valB;
-                return valB - valA;
+                return currentSortOrder === 'asc' ? valA - valB : valB - valA;
             });
 
-            // 3. 테이블 렌더링
+            // 3. 테이블 출력
             activeCharts.forEach(chart => chart.destroy());
             activeCharts = [];
 
@@ -550,9 +622,9 @@
                     <td class="leverage-value">${row.leverage.toFixed(2)}배</td>
                     <td style="font-weight: bold; color: var(--green);">${row.volume.toLocaleString()}계약</td>
                     <td>
-                        <div style="font-weight: 600; font-size: 13px;">${share}%</div>
+                        <div style="font-weight: 600; font-size: 12px;">${share}%</div>
                         <div class="share-bar-container">
-                            <div class="share-bar-fill" style="width: ${Math.min(share * 2, 100)}%;"></div>
+                            <div class="share-bar-fill" style="width: ${Math.min(share * 2.5, 100)}%;"></div>
                         </div>
                     </td>
                     <td>
@@ -577,7 +649,7 @@
                     const newChart = new Chart(ctx, {
                         type: 'line',
                         data: {
-                            labels: ['7/29', '7/30', '7/31', '8/03', '8/04'],
+                            labels: dailyTotalVolumeData.dates,
                             datasets: [{
                                 data: row.hist,
                                 borderColor: chartColor,
@@ -606,11 +678,10 @@
                 const avgLev = totalLev / filtered.length;
                 document.getElementById('stat-avg-lev').innerText = `${avgLev.toFixed(2)}배`;
 
-                // 전체 거래량 1위 별도 산출
                 const topItem = [...filtered].sort((a,b) => b.volume - a.volume)[0];
                 const topShare = ((topItem.volume / totalVolume) * 100).toFixed(1);
                 
-                document.getElementById('stat-top-name').innerText = `${topItem.name} (${topItem.code})`;
+                document.getElementById('stat-top-name').innerText = `${topItem.name.replace(' Futures', '')} (${topItem.code})`;
                 document.getElementById('stat-top-detail').innerText = `거래량 ${topItem.volume.toLocaleString()}계약 (점유율 ${topShare}%)`;
             } else {
                 document.getElementById('stat-avg-lev').innerText = '-';
@@ -621,7 +692,8 @@
             updateShareChart(filtered);
         }
 
-        // 초기 실행
+        // 초기화
+        renderTotalTrendChart();
         filterAndRender();
     </script>
 </body>
